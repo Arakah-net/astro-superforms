@@ -1,9 +1,9 @@
 import { fail, redirect, type AnyData, type FailReturn, type RedirectReturn, type RedirectStatus } from "@sveltejs/kit";
 import type { ActionAPIContext, MaybePromise } from "astro/actions/runtime/utils.js";
-import { defineAction, type ActionHandler, type SafeResult } from "astro:actions";
-import { superValidate, type ErrorStatus, type Infer, type InferIn, type SuperValidated } from "sveltekit-superforms";
-import { zod } from "sveltekit-superforms/adapters";
 import type { z, ZodType } from "astro/zod";
+import { defineAction, type ActionHandler, type SafeResult } from "astro:actions";
+import { superValidate, type ErrorStatus, type SuperValidated } from "sveltekit-superforms";
+import { zod } from "sveltekit-superforms/adapters";
 
 // ACTION **********************************************************************************************************************************
 export function defineAsfAction<R = unknown, I extends ZodType = ZodType, M = any, F extends AnyData = undefined>(p: {
@@ -11,7 +11,7 @@ export function defineAsfAction<R = unknown, I extends ZodType = ZodType, M = an
   input: I;
 }) {
   const formHandler = (async (_, context) => {
-    const form = await superValidate(context.request.clone(), zod(p.input));
+    const form = (await superValidate(context.request.clone(), zod(p.input as any))) as unknown as AsfSuperValidated<I, M>;
     if (!form.valid) return fail(400, { form });
     try {
       const data = await p.handler(form.data, { ...context, form, redirect });
@@ -63,4 +63,10 @@ export type AsfActionHandler<R = unknown, I extends ZodType = ZodType, M = any, 
 
 export type AsfSafeResult<R = unknown, I extends ZodType = ZodType, M = any> = SafeResult<any, AsfResult<R, I, M>>;
 
-type AsfSuperValidated<I extends ZodType = ZodType, M = any> = SuperValidated<Infer<I>, M, InferIn<I>>;
+// Use a simpler, non-recursive alias here to avoid excessively deep type instantiation
+// during .d.ts generation. This keeps the public types lightweight while preserving
+// the intended shape at runtime (we still cast runtime values where needed).
+type AsfSuperValidated<I extends ZodType = ZodType, M = any> = I extends unknown
+  ? SuperValidated<any, M, any>
+  : never;
+

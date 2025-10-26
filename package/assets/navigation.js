@@ -4,6 +4,10 @@ export const beforeNavigate = (/* callback */) => {
   // console.log("beforeNavigate");
 };
 
+export const afterNavigate = (/* callback */) => {
+  // console.log("beforeNavigate");
+};
+
 export const goto = () => {
   // console.log("goto");
 };
